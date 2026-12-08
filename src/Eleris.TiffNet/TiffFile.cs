@@ -104,7 +104,18 @@ public sealed partial class TiffFile : IReadOnlyList<TiffImage>, IDisposable
         }
 
         options ??= TiffReadOptions.Default;
-        return Load(TiffSource.FromOpenStream(stream, leaveOpen, NameOf(stream)), options);
+        TiffSource source;
+        try
+        {
+            source = TiffSource.FromOpenStream(stream, leaveOpen, NameOf(stream));
+        }
+        catch when (!leaveOpen)
+        {
+            stream.Dispose();   // Load closes the source when it fails; there is none yet
+            throw;
+        }
+
+        return Load(source, options);
     }
 
     /// <summary>
