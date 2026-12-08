@@ -17,7 +17,7 @@ public sealed partial class TiffFile
     /// <param name="path">The path of the file.</param>
     /// <param name="options">How to write; <see cref="TiffWriteOptions.Default"/> when <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException">The file has no page, or a classic file (<see cref="TiffBigTiff.Never"/>)
-    /// would exceed 4 GB.</exception>
+    /// would exceed 4 GB or has a tag with a value beyond 32 bits.</exception>
     /// <exception cref="NotSupportedException">A page cannot be read (<see cref="TiffImage.UnsupportedReason"/>).</exception>
     /// <exception cref="TiffException">The pixels of a page read from a file are damaged, or exceed the
     /// <see cref="TiffReadOptions.MaxPixelBytes"/> it was opened with: saving decodes every pixel, as reading the whole image does
@@ -41,7 +41,8 @@ public sealed partial class TiffFile
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="options">How to write; <see cref="TiffWriteOptions.Default"/> when <see langword="null"/>.</param>
-    /// <exception cref="InvalidOperationException">The file has no page, or a classic file would exceed 4 GB.</exception>
+    /// <exception cref="InvalidOperationException">The file has no page, or a classic file would exceed 4 GB or has a tag with a value
+    /// beyond 32 bits.</exception>
     /// <exception cref="NotSupportedException">A page cannot be read.</exception>
     /// <exception cref="TiffException">The pixels of a page read from a file are damaged, or exceed the
     /// <see cref="TiffReadOptions.MaxPixelBytes"/> it was opened with: saving decodes every pixel, as reading the whole image does

@@ -30,7 +30,7 @@ Console.WriteLine($"{file.Primary.ReadRegion<float>(600, 300, 1, 1)[0]}");   // 
 ```
 <!-- /example -->
 
-- An image is up to 2 147 483 647 pixels a side (TIFF allows 4 294 967 295; the library reads and writes up to 2³¹ − 1). The file is BigTIFF when it could exceed 4 GB (`TiffBigTiff.Auto` decides
-  from the geometry, before the first byte is written); a continuous-integration job writes and reads back a file of 4.4 GB.
+- An image is up to 2 147 483 647 pixels a side (TIFF allows 4 294 967 295; the library reads and writes up to 2³¹ − 1). The file is BigTIFF when it could exceed 4 GB or a tag holds a value beyond 32 bits (`TiffBigTiff.Auto` decides
+  from the geometry and the tags given to `Create`, before the first byte is written: a wide value set later makes `Complete` fail); a continuous-integration job writes and reads back a file of 4.4 GB.
 - `Complete` refuses missing rows or tiles and writes the directory; disposing the writer without it abandons the output (for a
   path, the temporary file is removed and the target left as it was).

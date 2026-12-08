@@ -121,21 +121,72 @@ public class WritingReviewTests
     }
 
     [Fact]
-    public void LONG8_tags_become_LONG_in_classic_files_or_are_dropped()
+    public void LONG8_tags_become_LONG_in_classic_files()
     {
         var image = TiffImage.Create<byte>(new byte[4], 2, 2);
         image.Metadata.Set(TiffTag.FromNumbers<ulong>(65020, [7UL, 8UL]));
-        image.Metadata.Set(TiffTag.FromNumbers<ulong>(65021, [ulong.MaxValue]));
         image.Metadata.Set(TiffTag.FromNumbers<long>(65022, [-3L]));
 
         using var classic = TiffFile.Read(new MemoryStream(Save(new TiffFile().Add(image))));
-        using var big = TiffFile.Read(new MemoryStream(Save(new TiffFile().Add(image), TiffWriteOptions.Default with { BigTiff = TiffBigTiff.Always })));
 
+        Assert.False(classic.Primary.Storage!.BigTiff);
         Assert.Equal(TiffTagType.Long, classic.Primary.Metadata[65020]!.Type);
         Assert.Equal(new uint[] { 7, 8 }, classic.Primary.Metadata[65020]!.AsNumbers<uint>());
-        Assert.Null(classic.Primary.Metadata[65021]);
         Assert.Equal(TiffTagType.SLong, classic.Primary.Metadata[65022]!.Type);
-        Assert.Equal(TiffTagType.Long8, big.Primary.Metadata[65021]!.Type);
+    }
+
+    private static TiffTag Wide(bool negative) =>
+        negative ? TiffTag.FromNumbers<long>(65021, [long.MinValue]) : TiffTag.FromNumbers<ulong>(65021, [5_000_000_000UL]);
+
+    private static readonly TiffWriteOptions Never = TiffWriteOptions.Default with { BigTiff = TiffBigTiff.Never };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_LONG8_value_beyond_32_bits_makes_the_file_BigTIFF(bool negative)
+    {
+        var image = TiffImage.Create<byte>(new byte[4], 2, 2);
+        image.Metadata.Set(Wide(negative));
+        using var streamed = new MemoryStream();
+        using (var writer = TiffImageWriter.Create(streamed, 2, 2, TiffSampleType.UInt8, metadata: image.Metadata))
+        {
+            writer.WriteRows<byte>(new byte[4], 2);
+            writer.Complete();
+        }
+
+        foreach (byte[] bytes in new[] { Save(new TiffFile().Add(image)), streamed.ToArray() })
+        {
+            using var back = TiffFile.Read(bytes);
+            Assert.True(back.Primary.Storage!.BigTiff);
+            Assert.Equal(Wide(negative), back.Primary.Metadata[65021]);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_classic_file_refuses_a_LONG8_value_beyond_32_bits_before_writing(bool negative)
+    {
+        var image = TiffImage.Create<byte>(new byte[4], 2, 2);
+        image.Metadata.Set(Wide(negative));
+        using var stream = new MemoryStream();
+
+        Assert.Contains("65021", Assert.Throws<InvalidOperationException>(() => new TiffFile().Add(image).Save(stream, Never)).Message);
+        Assert.Throws<InvalidOperationException>(
+            () => TiffImageWriter.Create(stream, 2, 2, TiffSampleType.UInt8, metadata: image.Metadata, options: Never));
+        Assert.Equal(0, stream.Length);
+    }
+
+    // the metadata of a writer may change until Complete, after the format is chosen: the tag is refused, not dropped
+    [Fact]
+    public void A_wide_value_set_after_the_writer_started_a_classic_file_is_refused()
+    {
+        var metadata = new TiffMetadata();
+        using var writer = TiffImageWriter.Create(new MemoryStream(), 2, 2, TiffSampleType.UInt8, metadata: metadata);
+        writer.WriteRows<byte>(new byte[4], 2);
+        metadata.Set(Wide(negative: false));
+
+        Assert.Throws<InvalidOperationException>(writer.Complete);
     }
 
     [Fact]

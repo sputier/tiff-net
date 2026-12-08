@@ -23,8 +23,20 @@ internal static class TiffFileWriter
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (options.BigTiff == TiffBigTiff.Never && images.SelectMany(i => i.Metadata).FirstOrDefault(NeedsBigTiff) is { } wide)
+        {
+            throw NotClassic(wide);
+        }
+
         return [.. images.Select(i => new ImageEncoder(i, options))];
     }
+
+    /// <summary>Whether a tag to be written holds a LONG8 or SLONG8 value that classic TIFF cannot store.</summary>
+    internal static bool NeedsBigTiff(TiffTag tag) =>
+        tag.Type is TiffTagType.Long8 or TiffTagType.SLong8 && Writable(tag) && Fit(tag, bigTiff: false) is null;
+
+    internal static InvalidOperationException NotClassic(TiffTag tag) =>
+        new($"Tag {tag.Code} holds a value beyond 32 bits, which classic TIFF cannot store: write the file as BigTIFF (TiffBigTiff.Always).");
 
     /// <summary>Writes the images as one file into a stream that seeks.</summary>
     public static void Write(IReadOnlyList<TiffImage> images, Stream output, TiffWriteOptions options, CancellationToken cancellationToken) =>
@@ -42,7 +54,7 @@ internal static class TiffFileWriter
         {
             TiffBigTiff.Always => true,
             TiffBigTiff.Never => false,
-            _ => MaxBytes(encoders, images) > uint.MaxValue,
+            _ => MaxBytes(encoders, images) > uint.MaxValue || images.Any(i => i.Metadata.Any(NeedsBigTiff)),
         };
 
         var writer = new FileWriter(output, bigTiff);
@@ -126,9 +138,9 @@ internal static class TiffFileWriter
 
         foreach (var tag in metadata)
         {
-            if (Writable(tag) && Fit(tag, bigTiff) is { } entry)
+            if (Writable(tag))
             {
-                entries.Add(entry);
+                entries.Add(Fit(tag, bigTiff) ?? throw NotClassic(tag));
             }
         }
 
@@ -137,7 +149,7 @@ internal static class TiffFileWriter
 
     /// <summary>
     /// The entry of a tag; in classic TIFF, which has no 64-bit types, LONG8 and SLONG8 values become LONG and SLONG when they fit
-    /// (the tag is dropped otherwise).
+    /// (<see langword="null"/> otherwise).
     /// </summary>
     private static DirectoryEntry? Fit(TiffTag tag, bool bigTiff)
     {

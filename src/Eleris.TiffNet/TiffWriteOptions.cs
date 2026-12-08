@@ -100,7 +100,8 @@ public sealed record TiffWriteOptions
     /// </summary>
     public bool SkipUnsupportedPages { get; init; }
 
-    /// <summary>Classic TIFF or BigTIFF: <see cref="TiffBigTiff.Auto"/> (the default) writes BigTIFF only when the file could exceed 4 GB.</summary>
+    /// <summary>Classic TIFF or BigTIFF: <see cref="TiffBigTiff.Auto"/> (the default) writes BigTIFF only when the file could exceed 4 GB, or
+    /// when a tag of the metadata holds a LONG8 or SLONG8 value beyond 32 bits.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is not a choice of the enumeration.</exception>
     public TiffBigTiff BigTiff
     {

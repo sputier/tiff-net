@@ -191,10 +191,11 @@ public enum TiffCompressionLevel
 /// <summary>Whether a file is written as BigTIFF (64-bit offsets, files beyond 4 GB) or as classic TIFF.</summary>
 public enum TiffBigTiff
 {
-    /// <summary>BigTIFF only when the file could exceed what classic TIFF addresses (4 GB); classic otherwise, as most readers expect.</summary>
+    /// <summary>BigTIFF only when the file could exceed what classic TIFF addresses (4 GB), or a tag holds a LONG8 or SLONG8 value beyond
+    /// 32 bits; classic otherwise, as most readers expect.</summary>
     Auto = 0,
 
-    /// <summary>Always classic TIFF; a file that would exceed 4 GB is refused.</summary>
+    /// <summary>Always classic TIFF; a file that would exceed 4 GB, or with a tag value beyond 32 bits, is refused.</summary>
     Never = 1,
 
     /// <summary>Always BigTIFF.</summary>

@@ -44,7 +44,8 @@ Legend: **R** read, **W** write, — not supported (`NotSupportedException` with
 - Values: every count and offset is checked against the size of the file before anything is allocated. A tag whose values do
   not fit in the file is a `TiffException` for the structural tags, and is dropped (refused with `Strict`) for the others.
 - Writing: classic TIFF, little endian, directories after the image data, tags in ascending order, values word-aligned.
-  BigTIFF when an offset would exceed 4 GB (`TiffBigTiff.Auto`) or when asked.
+  BigTIFF when an offset would exceed 4 GB or a `LONG8` or `SLONG8` tag holds a value beyond 32 bits (`TiffBigTiff.Auto`), or when
+  asked. In classic TIFF, the other 64-bit tags become `LONG` and `SLONG`.
 
 ## Images
 
