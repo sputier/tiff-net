@@ -26,7 +26,7 @@ Change an option with a `with` expression: `TiffWriteOptions.Default with { Layo
 
 | Member | Description |
 | --- | --- |
-| [`BigTiff`](#eleris-tiffnet-tiffwriteoptions-bigtiff) | Classic TIFF or BigTIFF: [`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) (the default) writes BigTIFF only when the file could exceed 4 GB. |
+| [`BigTiff`](#eleris-tiffnet-tiffwriteoptions-bigtiff) | Classic TIFF or BigTIFF: [`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) (the default) writes BigTIFF only when the file could exceed 4 GB, or when a tag of the metadata holds a LONG8 or SLONG8 value beyond 32 bits. |
 | [`Compression`](#eleris-tiffnet-tiffwriteoptions-compression) | The compression: [`TiffCompression.Deflate`](Eleris.TiffNet.TiffCompression.md#eleris-tiffnet-tiffcompression-deflate) by default; None, LZW and PackBits too. |
 | [`Default`](#eleris-tiffnet-tiffwriteoptions-default) | The default options: Deflate, the predictor that suits the samples, strips, classic TIFF unless BigTIFF is needed. |
 | [`Layout`](#eleris-tiffnet-tiffwriteoptions-layout) | Strips of whole rows (about 256 KB each, the default) or square tiles of [`TiffWriteOptions.TileSize`](#eleris-tiffnet-tiffwriteoptions-tilesize). |
@@ -59,7 +59,7 @@ public TiffWriteOptions()
 <a id="eleris-tiffnet-tiffwriteoptions-bigtiff"></a>
 ### `BigTiff`
 
-Classic TIFF or BigTIFF: [`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) (the default) writes BigTIFF only when the file could exceed 4 GB.
+Classic TIFF or BigTIFF: [`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) (the default) writes BigTIFF only when the file could exceed 4 GB, or when a tag of the metadata holds a LONG8 or SLONG8 value beyond 32 bits.
 
 ```csharp
 public TiffBigTiff BigTiff { get; init; }

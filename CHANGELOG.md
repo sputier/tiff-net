@@ -26,6 +26,8 @@
 
 ### Changed
 
+- **Behaviour change.** A `LONG8` or `SLONG8` tag with a value beyond 32 bits is no longer dropped from a classic file:
+  `TiffBigTiff.Auto` writes BigTIFF, and `TiffBigTiff.Never` throws an `InvalidOperationException` that names the tag.
 - **Behaviour change.** When a file holds a compression or a photometric interpretation that `TiffCompression` or
   `TiffPhotometric` does not name (34713, 32803, CMYK, Lab...), `TiffStorage.Compression` and `TiffStorage.Photometric` used to
   return an unnamed value of the enumeration (the code cast to it); they now return `Unknown`, and the exact code is in

@@ -38,7 +38,7 @@ new TiffFile().Add(image).Save(path, options);
 | `Predictor` | `Auto` (horizontal for integers of 8 to 32 bits, floating point for floating point), `None`, `Horizontal`, `FloatingPoint` | `Auto` |
 | `Layout`, `TileSize` | strips, or square tiles of a multiple of 16 | strips |
 | `PlanarConfiguration` | interleaved, or one plane per channel | interleaved |
-| `BigTiff` | `Auto`, `Never`, `Always` | `Auto` |
+| `BigTiff` | `Auto` (BigTIFF when the file could exceed 4 GB or a tag holds a value beyond 32 bits), `Never` (such a file is refused with an `InvalidOperationException`), `Always` | `Auto` |
 | `MaxDegreeOfParallelism` | -1 (every core) or a number of threads | -1 |
 | `SkipUnsupportedPages` | leave out the pages the library cannot read, instead of failing | false |
 

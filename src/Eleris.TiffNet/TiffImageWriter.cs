@@ -14,7 +14,8 @@ namespace Eleris.TiffNet;
 /// <remarks>
 /// <para>
 /// The image is up to 2 147 483 647 pixels wide and high (what the library reads back); the file is BigTIFF when its size could exceed 4 GB
-/// (<see cref="TiffBigTiff.Auto"/> decides from the geometry, before the first byte is written). Strips or tiles are encoded on
+/// or a tag holds a value beyond 32 bits (<see cref="TiffBigTiff.Auto"/> decides from the geometry and the tags given to
+/// <c>Create</c>, before the first byte is written: a wide value set later makes <see cref="Complete"/> fail). Strips or tiles are encoded on
 /// the cores as they come, at most 2 × <see cref="TiffWriteOptions.MaxDegreeOfParallelism"/> at once, which bounds the memory.
 /// </para>
 /// <para>
@@ -133,11 +134,17 @@ public sealed class TiffImageWriter : IDisposable
         // The most the blocks can take once encoded (compression can expand), as the writer of a whole image decides.
         long blockRaw = (long)_blockWidth * _blockHeight * (_planar ? 1 : channels) * _bytesPerSample;
         long encoded = BlockCodec.MaxEncoded(_options.Compression, blockRaw, _blockHeight) * blocks;
+        var wide = _metadata.FirstOrDefault(TiffFileWriter.NeedsBigTiff);
+        if (wide is not null && _options.BigTiff == TiffBigTiff.Never)
+        {
+            throw TiffFileWriter.NotClassic(wide);
+        }
+
         bool bigTiff = _options.BigTiff switch
         {
             TiffBigTiff.Always => true,
             TiffBigTiff.Never => false,
-            _ => encoded + blocks * 34 + _metadata.Sum(t => (long)t.AsBytes().Length + 32) + 65536 > uint.MaxValue,
+            _ => wide is not null || encoded + blocks * 34 + _metadata.Sum(t => (long)t.AsBytes().Length + 32) + 65536 > uint.MaxValue,
         };
         _writer = new FileWriter(output, bigTiff);
     }
@@ -193,6 +200,7 @@ public sealed class TiffImageWriter : IDisposable
     /// <param name="options">How to write; <see cref="TiffWriteOptions.Default"/> when <see langword="null"/>. The layout chooses between rows and tiles.</param>
     /// <returns>The writer, to dispose.</returns>
     /// <exception cref="ArgumentException">The sizes, the colour model or the layout do not fit the image.</exception>
+    /// <exception cref="InvalidOperationException">A tag holds a value beyond 32 bits and the options ask for a classic file.</exception>
     /// <exception cref="IOException">The file cannot be written.</exception>
     public static TiffImageWriter Create(string path, long width, long height, TiffSampleType sampleType, int channels = 1,
         TiffColorModel? colorModel = null, TiffMetadata? metadata = null, TiffWriteOptions? options = null)
@@ -222,6 +230,7 @@ public sealed class TiffImageWriter : IDisposable
     /// <param name="options">How to write; <see cref="TiffWriteOptions.Default"/> when <see langword="null"/>.</param>
     /// <returns>The writer, to dispose.</returns>
     /// <exception cref="ArgumentException">The stream cannot seek or be written, or the sizes do not fit the image.</exception>
+    /// <exception cref="InvalidOperationException">A tag holds a value beyond 32 bits and the options ask for a classic file.</exception>
     public static TiffImageWriter Create(Stream stream, long width, long height, TiffSampleType sampleType, int channels = 1,
         TiffColorModel? colorModel = null, TiffMetadata? metadata = null, TiffWriteOptions? options = null)
     {
@@ -355,7 +364,8 @@ public sealed class TiffImageWriter : IDisposable
     }
 
     /// <summary>Writes what is left and the directory; for a path, puts the file in place of the target.</summary>
-    /// <exception cref="InvalidOperationException">Rows or tiles are missing, or an earlier write failed.</exception>
+    /// <exception cref="InvalidOperationException">Rows or tiles are missing, an earlier write failed, or a tag set after the writer was
+    /// created holds a value beyond 32 bits while the file is classic.</exception>
     public void Complete()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

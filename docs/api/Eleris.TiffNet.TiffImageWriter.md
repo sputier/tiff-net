@@ -12,7 +12,7 @@ public sealed class TiffImageWriter : IDisposable
 
 **Remarks**
 
-The image is up to 2 147 483 647 pixels wide and high (what the library reads back); the file is BigTIFF when its size could exceed 4 GB ([`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) decides from the geometry, before the first byte is written). Strips or tiles are encoded on the cores as they come, at most 2 × [`TiffWriteOptions.MaxDegreeOfParallelism`](Eleris.TiffNet.TiffWriteOptions.md#eleris-tiffnet-tiffwriteoptions-maxdegreeofparallelism) at once, which bounds the memory.
+The image is up to 2 147 483 647 pixels wide and high (what the library reads back); the file is BigTIFF when its size could exceed 4 GB or a tag holds a value beyond 32 bits ([`TiffBigTiff.Auto`](Eleris.TiffNet.TiffBigTiff.md#eleris-tiffnet-tiffbigtiff-auto) decides from the geometry and the tags given to `Create`, before the first byte is written: a wide value set later makes [`TiffImageWriter.Complete`](#eleris-tiffnet-tiffimagewriter-complete) fail). Strips or tiles are encoded on the cores as they come, at most 2 × [`TiffWriteOptions.MaxDegreeOfParallelism`](Eleris.TiffNet.TiffWriteOptions.md#eleris-tiffnet-tiffwriteoptions-maxdegreeofparallelism) at once, which bounds the memory.
 
 The path overload writes a temporary file that replaces the target on [`TiffImageWriter.Complete`](#eleris-tiffnet-tiffimagewriter-complete), as [`TiffFile.Save`](Eleris.TiffNet.TiffFile.md#eleris-tiffnet-tifffile-save-system-string-eleris-tiffnet-tiffwriteoptions-system-threading-cancellationtoken) does; [`TiffImageWriter.Dispose`](#eleris-tiffnet-tiffimagewriter-dispose) without [`TiffImageWriter.Complete`](#eleris-tiffnet-tiffimagewriter-complete) abandons it. A writer is used from one thread.
 
@@ -68,7 +68,7 @@ public void Complete()
 
 **Exceptions**
 
-- [`InvalidOperationException`](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) — Rows or tiles are missing, or an earlier write failed.
+- [`InvalidOperationException`](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) — Rows or tiles are missing, an earlier write failed, or a tag set after the writer was created holds a value beyond 32 bits while the file is classic.
 
 <a id="eleris-tiffnet-tiffimagewriter-create-system-io-stream-system-int64-system-int64-eleris-tiffnet-tiffsampletype-system-int32-system-nullable-eleris-tiffnet-tiffcolormodel-eleris-tiffnet-tiffmetadata-eleris-tiffnet-tiffwriteoptions"></a>
 ### `Create(Stream, long, long, TiffSampleType, int, TiffColorModel?, TiffMetadata, TiffWriteOptions)`
@@ -97,6 +97,7 @@ The writer, to dispose.
 **Exceptions**
 
 - [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The stream cannot seek or be written, or the sizes do not fit the image.
+- [`InvalidOperationException`](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) — A tag holds a value beyond 32 bits and the options ask for a classic file.
 
 <a id="eleris-tiffnet-tiffimagewriter-create-system-string-system-int64-system-int64-eleris-tiffnet-tiffsampletype-system-int32-system-nullable-eleris-tiffnet-tiffcolormodel-eleris-tiffnet-tiffmetadata-eleris-tiffnet-tiffwriteoptions"></a>
 ### `Create(string, long, long, TiffSampleType, int, TiffColorModel?, TiffMetadata, TiffWriteOptions)`
@@ -125,6 +126,7 @@ The writer, to dispose.
 **Exceptions**
 
 - [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The sizes, the colour model or the layout do not fit the image.
+- [`InvalidOperationException`](https://learn.microsoft.com/dotnet/api/system.invalidoperationexception) — A tag holds a value beyond 32 bits and the options ask for a classic file.
 - [`IOException`](https://learn.microsoft.com/dotnet/api/system.io.ioexception) — The file cannot be written.
 
 <a id="eleris-tiffnet-tiffimagewriter-dispose"></a>
