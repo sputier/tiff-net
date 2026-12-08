@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Pages that point to the same EXIF or GPS directory all have its tags. Only the first one had them, and a strict read refused the
+  file as if the directories formed a loop. Each further use counts against `MaxMetadataBytes`.
 - `TiffFile.Open(Stream)` without `leaveOpen` closes the stream also when opening fails on the stream itself (its `Position` or
   `Length` throws), as documented.
 - `ReadPixelsAsync`, `ReadRegionAsync` and `ReadChannelAsync` report by their task that an image is wider or taller than an `int`

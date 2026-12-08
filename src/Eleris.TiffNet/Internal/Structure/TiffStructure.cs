@@ -116,6 +116,9 @@ internal sealed class StructureReader
 {
     private readonly HashSet<long> _visited = [];
 
+    // The tags of the EXIF and GPS directories read, by offset and by the tag that points to them.
+    private readonly Dictionary<(long Offset, ushort Pointer), IReadOnlyList<TiffTag>> _shared = [];
+
     public StructureReader(TiffSource source, ResourceBudget budget)
     {
         Source = source;
@@ -145,6 +148,22 @@ internal sealed class StructureReader
     private int EntrySize => Header.BigTiff ? 20 : 12;
 
     private int OffsetSize => Header.BigTiff ? 8 : 4;
+
+    /// <summary>
+    /// The tags of a directory that several images may point to with the tag <paramref name="pointer"/> (EXIF, GPS): read once with <paramref name="read"/>, then given
+    /// again. Each use is counted as metadata, since each image keeps its own list. An offset that <see cref="ReadDirectory"/>
+    /// refuses gives no tags.
+    /// </summary>
+    public IReadOnlyList<TiffTag> ReadShared(long offset, ushort pointer, Func<RawDirectory, IReadOnlyList<TiffTag>> read)
+    {
+        if (_shared.TryGetValue((offset, pointer), out var tags))
+        {
+            Budget.ReserveMetadata(tags.Count * 2L * sizeof(long), $"the directory at offset {offset}, used again");
+            return tags;
+        }
+
+        return ReadDirectory(offset) is { } directory ? _shared[(offset, pointer)] = read(directory) : [];
+    }
 
     /// <summary>
     /// Reads the directory at <paramref name="offset"/>, or returns <see langword="null"/> when it was read already (a loop) or
