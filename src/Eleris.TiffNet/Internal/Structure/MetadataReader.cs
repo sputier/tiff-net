@@ -39,7 +39,7 @@ internal static class MetadataReader
         return tags;
     }
 
-    private static List<TiffTag> SubDirectory(StructureReader reader, RawDirectory directory, ushort pointer)
+    private static IReadOnlyList<TiffTag> SubDirectory(StructureReader reader, RawDirectory directory, ushort pointer)
     {
         if (!directory.TryGet(pointer, out var entry) || !entry.Valid || !TagTypes.IsInteger(entry.Type))
         {
@@ -47,7 +47,8 @@ internal static class MetadataReader
         }
 
         long offset = reader.ReadIntegers(entry with { Count = 1 })[0];
-        // An offset outside the file or already read (a loop) gives no tags; Strict makes it a TiffException.
-        return reader.ReadDirectory(offset) is { } sub ? Tags(reader, sub, structure: false) : [];
+        // Several pages may point to the same directory. An offset outside the file, or of a directory already read as something else
+        // (a page, the other of EXIF and GPS: a loop), gives no tags; Strict makes it a TiffException.
+        return reader.ReadShared(offset, pointer, sub => Tags(reader, sub, structure: false));
     }
 }
