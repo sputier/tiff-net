@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- `ReadPixelsAsync`, `ReadRegionAsync` and `ReadChannelAsync` report by their task that an image is wider or taller than an `int`
+  can count; the `NotSupportedException` was thrown by the call.
 - A very large `TiffWriteOptions.MaxDegreeOfParallelism` (`int.MaxValue` for instance) made `Save` throw an `OverflowException`
   and `TiffImageWriter` an `InvalidOperationException`. At most 64 threads, or the number of cores when it is higher, are now used
   for writing.

@@ -177,8 +177,8 @@ public sealed partial class TiffImage
     public Task<T[]> ReadPixelsAsync<T>(TiffPixelScale scale = TiffPixelScale.Stored, TiffPixelOrder order = TiffPixelOrder.Interleaved,
         IProgress<double>? progress = null, CancellationToken cancellationToken = default) where T : unmanaged, INumber<T>
     {
-        var request = Whole(order, scale);
-        return Task.Run(() => ReadArray<T>(request, raw: false, cancellationToken, progress), cancellationToken);
+        // the request reads Width and Height, which throw for an image too large for them: in the task, as every failure
+        return Task.Run(() => ReadArray<T>(Whole(order, scale), raw: false, cancellationToken, progress), cancellationToken);
     }
 
     /// <summary>
@@ -228,11 +228,21 @@ public sealed partial class TiffImage
     /// <exception cref="NotSupportedException">The library does not handle the format of the image.</exception>
     /// <exception cref="TiffException">The pixel data is damaged.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <exception cref="ObjectDisposedException">The file is disposed.</exception>
     public Task<T[]> ReadRegionAsync<T>(int x, int y, int width, int height, TiffPixelScale scale = TiffPixelScale.Stored,
         TiffPixelOrder order = TiffPixelOrder.Interleaved, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
         where T : unmanaged, INumber<T>
     {
-        var request = Region(x, y, width, height, null, order, scale);
+        PixelRequest request;
+        try
+        {
+            request = Region(x, y, width, height, null, order, scale);
+        }
+        catch (NotSupportedException e)
+        {
+            return Task.FromException<T[]>(e);   // an image too large for int: only a region outside the image is thrown
+        }
+
         return Task.Run(() => ReadArray<T>(request, raw: false, cancellationToken, progress), cancellationToken);
     }
 
@@ -242,12 +252,14 @@ public sealed partial class TiffImage
     /// <param name="scale">The stored values, or values normalised to [0, 1].</param>
     /// <param name="progress">Receives the fraction read, 0 to 1, at most once a percent and in increasing order; 1 once the array is complete.</param>
     /// <param name="cancellationToken">Stops the read between strips or tiles.</param>
-    /// <returns>A new array of <c>Width × Height</c> samples; every failure is reported by the task.</returns>
+    /// <returns>A new array of <c>Width × Height</c> samples; a negative channel is thrown, every other failure, a channel the image
+    /// does not have included, is reported by the task.</returns>
     /// <exception cref="ArgumentOutOfRangeException">There is no such channel.</exception>
     /// <exception cref="InvalidOperationException">The conversion could lose values.</exception>
     /// <exception cref="NotSupportedException">The library does not handle the format of the image.</exception>
     /// <exception cref="TiffException">The pixel data is damaged.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <exception cref="ObjectDisposedException">The file is disposed.</exception>
     public Task<T[]> ReadChannelAsync<T>(int channel, TiffPixelScale scale = TiffPixelScale.Stored, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default) where T : unmanaged, INumber<T>
     {
