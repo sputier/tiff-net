@@ -12,6 +12,12 @@
   (`UnsupportedReason is null`). The guide page "Images the library cannot decode" lists the members that never throw for such an
   image, and tests guarantee them in strict mode and not (#143).
 
+### Fixed
+
+- A very large `TiffWriteOptions.MaxDegreeOfParallelism` (`int.MaxValue` for instance) made `Save` throw an `OverflowException`
+  and `TiffImageWriter` an `InvalidOperationException`. At most 64 threads, or the number of cores when it is higher, are now used
+  for writing.
+
 ### Changed
 
 - **Behaviour change.** When a file holds a compression or a photometric interpretation that `TiffCompression` or

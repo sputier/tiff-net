@@ -108,7 +108,7 @@ public sealed record TiffWriteOptions
         init => _bigTiff = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Not a BigTIFF choice.");
     }
 
-    /// <summary>The threads that encode strips or tiles at once: -1 (the default) for every core, 1 to write on the calling thread only.</summary>
+    /// <summary>The threads that encode strips or tiles at once: -1 (the default) for every core, 1 to write on the calling thread only. No more than 64 threads, or the number of cores when it is higher, are used.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is neither -1 nor positive.</exception>
     public int MaxDegreeOfParallelism
     {
@@ -143,6 +143,11 @@ public sealed record TiffWriteOptions
         };
     }
 
-    /// <summary>The threads to use.</summary>
-    internal int Degree => MaxDegreeOfParallelism == -1 ? Environment.ProcessorCount : MaxDegreeOfParallelism;
+    /// <summary>
+    /// The threads to use. The writers hold 2 × this number of blocks, so a very large option is capped: more threads than that gain
+    /// nothing and would cost memory.
+    /// </summary>
+    internal int Degree => MaxDegreeOfParallelism == -1
+        ? Environment.ProcessorCount
+        : Math.Min(MaxDegreeOfParallelism, Math.Max(64, Environment.ProcessorCount));
 }
