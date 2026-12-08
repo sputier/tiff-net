@@ -344,7 +344,7 @@ public Task<T[]> ReadChannelAsync<T>(int channel, TiffPixelScale scale = TiffPix
 
 **Returns**
 
-A new array of `Width × Height` samples; every failure is reported by the task.
+A new array of `Width × Height` samples; a negative channel is thrown, every other failure, a channel the image does not have included, is reported by the task.
 
 **Exceptions**
 
@@ -353,6 +353,7 @@ A new array of `Width × Height` samples; every failure is reported by the task.
 - [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) — The library does not handle the format of the image.
 - [`TiffException`](Eleris.TiffNet.TiffException.md) — The pixel data is damaged.
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled.
+- [`ObjectDisposedException`](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception) — The file is disposed.
 
 <a id="eleris-tiffnet-tiffimage-readindices"></a>
 ### `ReadIndices()`
@@ -643,6 +644,7 @@ A new array of `width × height × Channels` samples; a region outside the image
 - [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) — The library does not handle the format of the image.
 - [`TiffException`](Eleris.TiffNet.TiffException.md) — The pixel data is damaged.
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled.
+- [`ObjectDisposedException`](https://learn.microsoft.com/dotnet/api/system.objectdisposedexception) — The file is disposed.
 
 <a id="eleris-tiffnet-tiffimage-setextrachannels-eleris-tiffnet-tiffextrachannelkind"></a>
 ### `SetExtraChannels(TiffExtraChannelKind[])`
