@@ -19,7 +19,7 @@ Console.WriteLine($"read on {read.MaxDegreeOfParallelism} threads, write on {wri
 
 - **Memory**: a whole-image read costs its pixels and the buffers of one strip or tile per thread (at most 1.1 × the pixels
   for large images); `ReadPixels(Memory<T>)` fills a buffer of the application without allocating the pixels. Writing holds at most
-  2 × `MaxDegreeOfParallelism` encoded blocks, and a band of rows of the source (the whole image when the source is one
+  2 × `MaxDegreeOfParallelism` encoded blocks (the degree used being at most 64, or the number of cores when it is higher), and a band of rows of the source (the whole image when the source is one
   compressed strip, or stored on its side: Orientation 5 to 8). Every buffer a file asks for is counted in
   `MaxPixelBytes` before it is allocated.
 - **Thread safety**: an image can be read from several threads at once. Changing it (`SetPixels`, `SetExtraChannels`, its
